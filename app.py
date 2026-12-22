@@ -5,6 +5,9 @@ from transformers import pipeline
 MODEL_ID = "mrm8488/bert-tiny-finetuned-sms-spam-detection"
 MAX_CHARS = 512
 
+LEGIT_SAMPLE = "Afternoon—are we still on for 3 PM at the library to go over the deck?"
+SPAM_SAMPLE = "Final notice: your account is suspended. Confirm your details at bit.ly/verify-now"
+
 st.set_page_config(
     page_title="Spam Guard",
     page_icon="·",
@@ -128,15 +131,21 @@ def classify(text: str) -> tuple[bool, float, str]:
     return is_spam, score, raw_label
 
 
+def queue_sample(text: str) -> None:
+    st.session_state["pending_message"] = text
+
+
+if "message" not in st.session_state:
+    st.session_state["message"] = ""
+if "pending_message" in st.session_state:
+    st.session_state["message"] = st.session_state.pop("pending_message")
+
 st.markdown('<div class="brand">Ahuvbethel</div>', unsafe_allow_html=True)
 st.title("Spam Guard")
 st.markdown(
     '<p class="lead">Paste a message to check whether it reads like spam or legitimate correspondence.</p>',
     unsafe_allow_html=True,
 )
-
-if "message" not in st.session_state:
-    st.session_state.message = ""
 
 message = st.text_area(
     "Message",
@@ -152,12 +161,8 @@ with col_run:
     submitted = st.button("Check message", type="primary")
 with col_samples:
     s1, s2 = st.columns(2)
-    if s1.button("Try legitimate", use_container_width=True):
-        st.session_state.message = "Afternoon—are we still on for 3 PM at the library to go over the deck?"
-        st.rerun()
-    if s2.button("Try spam", use_container_width=True):
-        st.session_state.message = "Final notice: your account is suspended. Confirm your details at bit.ly/verify-now"
-        st.rerun()
+    s1.button("Try legitimate", use_container_width=True, on_click=queue_sample, args=(LEGIT_SAMPLE,))
+    s2.button("Try spam", use_container_width=True, on_click=queue_sample, args=(SPAM_SAMPLE,))
 
 if submitted:
     cleaned = re.sub(r"\s+", " ", message).strip()
