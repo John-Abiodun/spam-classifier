@@ -284,4 +284,21 @@ if analyze:
             left, right = st.columns([1.2, 1])
             with left:
                 with st.container(border=True):
-                    st.markdown("**Surface C
+                    st.markdown("**Surface Cues Detected**")
+                    if signals:
+                        chips = "".join(f'<span class="signal-tag">{s}</span>' for s in signals)
+                        st.markdown(chips, unsafe_allow_html=True)
+                    else:
+                        st.caption("No obvious phishing, link, or urgency patterns detected.")
+            with right:
+                with st.container(border=True):
+                    st.markdown("**Exportable Audit JSON**")
+                    audit = {
+                        "verdict": verdict,
+                        "confidence_pct": conf,
+                        "raw_label": pred.get("label"),
+                        "heuristic_cues": signals,
+                    }
+                    st.code(json.dumps(audit, indent=2), language="json")
+        except Exception as exc:
+            st.error(f"Inference error: {exc}")
